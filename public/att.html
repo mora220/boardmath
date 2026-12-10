@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>متابعة الغياب | BoardPlus</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#f4f2ff;--surface:#fff;--surface-2:#f1eefc;--ink:#24264d;--muted:#676b95;--line:#e2def3;--grape:#6c4ce6;--grape-2:#efeaff;--red:#d62f45;--red-2:#fdecef;--ok:#14895a;--ok-2:#e5f6ee;--sun:#ffc83d;
+  --f-d:"Baloo Bhaijaan 2","Tajawal",system-ui,sans-serif;--f-b:"Tajawal",system-ui,"Segoe UI",Tahoma,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122b;--surface:#1e1b3d;--surface-2:#272350;--ink:#eeeaff;--muted:#a9a4d4;--line:#353064;--grape:#a28bff;--grape-2:#2c2660;--red:#ff7486;--red-2:#3a1e33;--ok:#4fd39a;--ok-2:#173a33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14122b;--surface:#1e1b3d;--surface-2:#272350;--ink:#eeeaff;--muted:#a9a4d4;--line:#353064;--grape:#a28bff;--grape-2:#2c2660;--red:#ff7486;--red-2:#3a1e33;--ok:#4fd39a;--ok-2:#173a33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 var(--f-b)}
+[hidden]{display:none!important}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.logo{display:flex;align-items:center;gap:10px;direction:ltr;font:800 22px var(--f-d);color:var(--ink);text-decoration:none}
+.logo i{width:38px;height:38px;border-radius:12px;background:var(--grape);display:grid;place-items:center;color:var(--sun);font-style:normal;font-size:26px;line-height:1}
+.logo b{color:var(--grape)}
+header .grow{flex:1}
+h1{font:800 clamp(26px,4vw,36px)/1.2 var(--f-d);margin:0}
+.sub{color:var(--muted);margin:2px 0 0}
+.btn{font:700 15px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--grape)}
+.btn:focus-visible,.seg button:focus-visible,.chip:focus-visible{outline:3px solid var(--grape);outline-offset:2px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 18px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{font:700 14px var(--f-b);border:0;background:none;color:var(--muted);border-radius:10px;padding:7px 12px;cursor:pointer}
+.seg button.on{background:var(--grape);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:700 14px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:6px 14px;cursor:pointer}
+.chip.on{background:var(--grape-2);border-color:var(--grape);color:var(--grape)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+.stat b{display:block;font:800 34px/1.1 var(--f-d)}
+.stat span{color:var(--muted);font-weight:700;font-size:14px}
+.stat.ab b{color:var(--red)}
+.ses{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.ses .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pno{font:800 14px var(--f-b);background:var(--grape);color:#fff;border-radius:99px;padding:3px 12px}
+.tm{font:800 14px var(--f-b);background:var(--surface-2);border-radius:99px;padding:3px 12px;direction:rtl}
+.cn{font:800 18px var(--f-d)}
+.cnt{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:14px}
+.abl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.abl .lab{font-weight:800;font-size:14px;color:var(--red);margin-inline-end:4px}
+.nm{background:var(--red-2);color:var(--red);border-radius:10px;padding:3px 10px;font-weight:700;font-size:15px}
+.none{margin-top:10px;color:var(--ok);background:var(--ok-2);border-radius:10px;padding:5px 12px;font-weight:800;font-size:14px;display:inline-block}
+.free{margin-top:8px;color:var(--muted);font-size:14px}
+.empty,.err{background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:34px 20px;text-align:center;color:var(--muted)}
+.err b,.empty b{display:block;color:var(--ink);font:800 20px var(--f-d);margin-bottom:4px}
+.foot{color:var(--muted);font-size:13px;margin-top:24px;text-align:center}
+.dnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
+.dnav .btn{min-width:44px;font-size:18px}
+.dnav .btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--grape);border-color:var(--grape);color:#fff;font-size:15px}
+.dpick{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 10px}
+.dpick input{font:700 16px var(--f-b);border:0;background:none;color:var(--ink);padding:4px 0}
+.dhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.dhead h2{font:800 clamp(20px,3vw,26px)/1.3 var(--f-d);margin:0}
+.dhead small{color:var(--muted);font-weight:700}
+.recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;color:var(--muted);font-size:14px;font-weight:700}
+.recent .chip{font-size:13px;padding:4px 12px}
+#cls{margin-bottom:14px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:10px 12px}.stat b{font-size:26px}.stat span{font-size:12.5px}#pr{display:none}.dpick input{font-size:15px}}
+@media print{body{background:#fff;color:#000;font-size:12px}.dnav,.recent,#cls,.btn,.foot{display:none!important}.ses,.stat{border-color:#bbb;break-inside:avoid}.wrap{padding:0}}
+</style></head>
+<body><div class="wrap">
+<header>
+  <a class="logo" href="/" aria-label="BoardPlus"><i>+</i><span>Board<b>Plus</b></span></a>
+  <div class="grow"></div>
+  <button class="btn" id="rf" type="button">↻ تحديث</button>
+  <button class="btn" id="pr" type="button">🖨 طباعة</button>
+</header>
+<h1>متابعة الغياب</h1>
+<p class="sub" id="who">جارٍ التحميل…</p>
+<div id="app"></div>
+<p class="foot" id="ft"></p>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const P = new URLSearchParams(location.hash.slice(1));
+const fD = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fH = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+const fT = new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+const fU = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+let DATA = null, cls = '', day = new Date(); day.setHours(0, 0, 0, 0);
+try { cls = localStorage.getItem('bp_attc') || '' } catch (e) {}
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const dayOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() };
+const PER_N = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
+const isToday = () => day.getTime() === dayOf(Date.now());
+function shift(n) { const d = new Date(day); d.setDate(d.getDate() + n); day = d; draw() }
+function draw() {
+  const app = $('#app'), all = DATA.r, t0 = day.getTime(), t1 = t0 + 864e5 - 1;
+  const ofDay = all.filter(r => r.d >= t0 && r.d <= t1);
+  const classes = [...new Map(ofDay.filter(r => r.c).map(r => [r.c, r.cn || 'فصل'])).entries()], hasFree = ofDay.some(r => !r.c);
+  const okCls = !cls || (cls === 'free' ? hasFree : classes.some(([id]) => id === cls));
+  const rs = ofDay.filter(r => !okCls || !cls || (cls === 'free' ? !r.c : r.c === cls));
+  const recent = [...new Set(all.map(r => dayOf(r.d)))].filter(k => k !== t0).sort((x, y) => y - x).slice(0, 6);
+  const fS = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'short', day: 'numeric', month: 'numeric' });
+  const nav = `<div class="dnav"><button class="btn" type="button" data-sh="-1" aria-label="اليوم السابق">→</button>
+      <label class="dpick"><span>📅</span><input type="date" id="dp" value="${iso(day)}" max="${iso(new Date())}" aria-label="اختر اليوم"></label>
+      <button class="btn" type="button" data-sh="1" aria-label="اليوم التالي" ${isToday() ? 'disabled' : ''}>←</button>
+      ${isToday() ? '' : '<button class="btn pri" type="button" id="td">اليوم</button>'}</div>
+    <div class="dhead"><h2>${isToday() ? 'غياب اليوم' : 'غياب يوم'} ${fD.format(t0)}</h2><small>${fH.format(t0)}</small></div>
+    ${recent.length ? `<div class="recent"><span>أيام فيها حصص:</span>${recent.map(k => `<button type="button" class="chip" data-go="${k}">${fS.format(k)}</button>`).join('')}</div>` : ''}
+    ${classes.length + (hasFree ? 1 : 0) > 1 ? `<div class="chips" id="cls"><button type="button" class="chip${!cls || !okCls ? ' on' : ''}" data-c="">كل الفصول</button>${classes.map(([id, n]) => `<button type="button" class="chip${cls === id ? ' on' : ''}" data-c="${esc(id)}">${esc(n)}</button>`).join('')}${hasFree ? `<button type="button" class="chip${cls === 'free' ? ' on' : ''}" data-c="free">دخول حر</button>` : ''}</div>` : ''}`;
+  if (!rs.length) { app.innerHTML = nav + `<div class="empty"><b>لا توجد حصص في هذا اليوم</b>${isToday() ? 'لم تبدأ حصص اليوم بعد، أو اختر يومًا آخر من التقويم.' : 'اختر يومًا آخر من التقويم أو من الأيام التي فيها حصص.'}</div>`; bind(); return }
+  const listed = rs.filter(r => r.ab), nab = listed.reduce((s, r) => s + r.ab.length, 0), nt = listed.reduce((s, r) => s + (r.nt || 0), 0);
+  const stats = `<div class="stats"><div class="stat"><b>${rs.length}</b><span>${rs.length === 1 ? 'حصة' : 'حصص'}</span></div><div class="stat ab"><b>${nab}</b><span>حالة غياب</span></div><div class="stat"><b>${nt ? Math.round((nt - nab) / nt * 100) + '%' : '—'}</b><span>نسبة الحضور</span></div></div>`;
+  const list = rs.sort((x, y) => (x.p || 99) - (y.p || 99) || x.d - y.d).map(r => `<article class="ses">
+      <div class="hd">${r.p ? `<span class="pno">الحصة ${PER_N[r.p - 1] || r.p}</span>` : ''}<span class="tm">🕘 ${fT.format(r.d)}</span><span class="cn">${r.c ? esc(r.cn || 'فصل') : 'دخول حر'}</span><span class="cnt">${r.ab ? `حضر ${r.np} من ${r.nt}` : `حضر ${r.np}`}</span></div>
+      ${r.ab ? (r.ab.length ? `<div class="abl"><span class="lab">الغائبون (${r.ab.length}):</span>${r.ab.map(n => `<span class="nm">${esc(n)}</span>`).join('')}</div>` : `<span class="none">✓ لا يوجد غياب</span>`) : `<p class="free">حصة بدون قائمة أسماء، لذلك لا يظهر الغياب.</p>`}
+    </article>`).join('');
+  app.innerHTML = nav + stats + list; bind();
+}
+function bind() {
+  const app = $('#app');
+  app.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => shift(+b.dataset.sh));
+  const td = $('#td'); if (td) td.onclick = () => { day = new Date(dayOf(Date.now())); draw() };
+  const dp = $('#dp'); if (dp) dp.onchange = () => { if (dp.value) { day = new Date(dp.value + 'T00:00'); draw() } };
+  app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { day = new Date(+b.dataset.go); draw() });
+  const c = $('#cls'); if (c) c.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; cls = b.dataset.c; try { localStorage.setItem('bp_attc', cls) } catch (x) {} draw() };
+}
+async function load() {
+  const u = P.get('u'), k = P.get('k');
+  if (!u || !k) return fail('الرابط غير مكتمل', 'تأكد أنك نسخت الرابط كاملًا من المعلم.');
+  try {
+    const r = await fetch(`/api/att?u=${encodeURIComponent(u)}&k=${encodeURIComponent(k)}`, { cache: 'no-store' });
+    if (r.status === 404) return fail('هذا الرابط متوقف', 'اطلب من المعلم رابطًا جديدًا من «كشف الحضور».');
+    if (!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+    $('#who').textContent = DATA.t ? `حصص المعلم: ${DATA.t}` : 'حصص المعلم';
+    document.title = `متابعة الغياب${DATA.t ? ' | ' + DATA.t : ''}`;
+    $('#ft').textContent = `آخر تحديث: ${fU.format(DATA.at)} · يتحدث تلقائيًا كل دقيقتين`;
+    draw();
+  } catch (e) { if (!DATA) fail('تعذر التحميل', 'تحقق من الاتصال بالإنترنت، ثم اضغط «تحديث».') }
+}
+function fail(t, s) { $('#who').textContent = ''; $('#app').innerHTML = `<div class="err"><b>${esc(t)}</b>${esc(s)}</div>` }
+$('#rf').onclick = load; $('#pr').onclick = () => print();
+addEventListener('hashchange', () => location.reload());
+load(); setInterval(() => { if (!document.hidden) load() }, 120000);
+</script>
+</body></html>

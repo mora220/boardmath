@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+dev/*.log
+dev/.worker.mjs
+dev/*.db
+dev/__pycache__/
