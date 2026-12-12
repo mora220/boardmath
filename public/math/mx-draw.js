@@ -531,22 +531,36 @@
     }
     return b;
   }
-  MX.box = box;
-  MX.draw = function (ctx, s, k) {
-    const f = R[s.k]; if (!f) return;
+  MX.box = box; MX.R = R; MX.ROT = ROT;
+  MX.U = { txt, fm, alpha, clamp, fr, num, arrowHead, INK, SANS, SERIF, TAU, rad };
+  /* every object is rendered once into an offscreen bitmap in its own coordinates (position-independent),
+     so moving / rotating an object on the board is just a drawImage; the bitmap is rebuilt only when its data or size changes. */
+  const PAD = 28, BM = new Map();
+  const zeroed = s => { const n = Object.assign({}, s); delete n.a; if (s.p) { const f = fr(s.p); n.p = [0, 0, f[2] - f[0], f[3] - f[1]] } if (typeof s.x === 'number') { n.x = 0; n.y = 0 } return n };
+  function direct(ctx, s, k, f) {
     ctx.save(); ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.fillStyle = ctx.strokeStyle = s.c || INK;
     try {
-      if (s.k === 'graph' && CACHED.has(s.k)) {
-        const b = box(s), w = Math.ceil((b[2] - b[0]) * k), h = Math.ceil((b[3] - b[1]) * k);
-        if (w > 0 && h > 0 && w * h < 5e6) {
-          const key = JSON.stringify([s.p, s.c, s.w, s.d, MX.digits, Math.round(k * 1000)]); let cv = CACHE.get(key);
-          if (!cv) { cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cc = cv.getContext('2d'); cc.scale(k, k); cc.translate(-b[0], -b[1]); cc.lineCap = 'round'; cc.lineJoin = 'round'; try { f(cc, s) } catch (e) { } if (CACHE.size > 40) CACHE.delete(CACHE.keys().next().value); CACHE.set(key, cv) }
-          ctx.drawImage(cv, b[0], b[1], w / k, h / k); ctx.restore(); return;
-        }
-      }
       if (s.a && ROT.has(s.k)) { const q = fr(s.p), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2; ctx.translate(cx, cy); ctx.rotate(rad(s.a)); ctx.translate(-cx, -cy) }
       f(ctx, s);
     } catch (e) { if (G.console && !MX._warned) { MX._warned = 1; console.warn('mx draw', s.k, e) } }
     ctx.restore();
+  }
+  MX.draw = function (ctx, s, k) {
+    const f = R[s.k]; if (!f) return;
+    let z, zb; try { z = zeroed(s); zb = box(z) } catch (e) { return direct(ctx, s, k, f) }
+    const w = Math.ceil((zb[2] - zb[0] + 2 * PAD) * k), h = Math.ceil((zb[3] - zb[1] + 2 * PAD) * k);
+    if (!(w > 1 && h > 1) || w * h > 1.4e7) return direct(ctx, s, k, f);
+    const key = JSON.stringify([z, MX.digits, Math.round(k * 1000)]); let cv = BM.get(key);
+    if (cv) { BM.delete(key); BM.set(key, cv) }
+    else {
+      cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cc = cv.getContext('2d');
+      cc.scale(k, k); cc.translate(PAD - zb[0], PAD - zb[1]); cc.lineCap = 'round'; cc.lineJoin = 'round'; cc.fillStyle = cc.strokeStyle = s.c || INK;
+      try { f(cc, z) } catch (e) { if (G.console && !MX._warned) { MX._warned = 1; console.warn('mx draw', s.k, e) } }
+      BM.set(key, cv); while (BM.size > 90) BM.delete(BM.keys().next().value);
+    }
+    const dx = s.p ? fr(s.p)[0] : s.x, dy = s.p ? fr(s.p)[1] : s.y;
+    ctx.save(); ctx.scale(k, k); ctx.translate(dx, dy);
+    if (s.a && ROT.has(s.k)) { const q = fr(z.p), cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2; ctx.translate(cx, cy); ctx.rotate(rad(s.a)); ctx.translate(-cx, -cy) }
+    ctx.drawImage(cv, zb[0] - PAD, zb[1] - PAD, w / k, h / k); ctx.restore();
   };
 })(window);

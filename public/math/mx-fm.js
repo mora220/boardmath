@@ -47,7 +47,7 @@
     return out;
   }
 
-  const WORDS = new Set(['sqrt', 'root', 'frac', 'vec', 'bar', 'hat', 'arc', 'dot', 'tilde', 'abs', 'floor', 'ceil', 'sum', 'prod', 'int', 'oint', 'lim', 'sys', 'cases']);
+  const WORDS = new Set(['sqrt', 'root', 'frac', 'vec', 'bar', 'hat', 'arc', 'dot', 'tilde', 'abs', 'floor', 'ceil', 'sum', 'prod', 'int', 'oint', 'lim', 'sys', 'cases', 'mat', 'bmat', 'det']);
   const isWord = v => WORDS.has(v) || !!GREEK[v] || UPRIGHT.has(v);
   /* ---------- parser → tree ---------- */
   function parse(src) {
@@ -95,6 +95,7 @@
       if (v === 'ceil') { const a = args(); return { t: 'paren', o: '⌈', c: '⌉', body: a[0] } }
       if (v === 'sum' || v === 'prod' || v === 'int' || v === 'oint') return { t: 'big', k: v };
       if (v === 'lim') return { t: 'lim' };
+      if (v === 'mat' || v === 'bmat' || v === 'det') { const a = args(), f = a[0] && a[0].items && a[0].items[0], cols = Math.max(1, Math.min(8, f && f.t === 'num' ? parseInt(f.v, 10) || 2 : 2)); return { t: 'mat', cols, cells: a.slice(1), o: v === 'det' ? '|' : v === 'bmat' ? '[' : '(', c: v === 'det' ? '|' : v === 'bmat' ? ']' : ')' } }
       if (v === 'sys' || v === 'cases') { const a = args(); return { t: 'sys', rows: a } }
       if (GREEK[v]) return { t: 'sym', v: GREEK[v], g: 1 };
       if (UPRIGHT.has(v)) return { t: 'fname', v };
@@ -197,6 +198,7 @@
       case 'big': return textBox('', z, {});
       case 'lim': return textBox('lim', z, {});
       case 'sys': return laySys(n, z, st);
+      case 'mat': return layMat(n, z, st);
     }
     return EMPTY(z);
   }
@@ -336,6 +338,17 @@
     const t = textBox('lim', z, {}), sub = n.sub ? lay(n.sub, z * .66, st) : null;
     const w = Math.max(t.w, sub ? sub.w : 0) + .1 * z;
     return { w, a: t.a, d: t.d + (sub ? sub.a + sub.d + .08 * z : 0), draw(c, x, y) { t.draw(c, x + (w - t.w) / 2, y); if (sub) sub.draw(c, x + (w - sub.w) / 2, y + t.d + .08 * z + sub.a) } };
+  }
+  function layMat(n, z, st) {
+    const C = n.cols, cells = n.cells.map(r => lay(r, z, st)), R = Math.max(1, Math.ceil(cells.length / C)), cw = Array(C).fill(0), ra = Array(R).fill(.5 * z), rd = Array(R).fill(.1 * z), gx = .55 * z, gy = .24 * z;
+    cells.forEach((b, k) => { const i = k % C, j = Math.floor(k / C); cw[i] = Math.max(cw[i], b.w); ra[j] = Math.max(ra[j], b.a); rd[j] = Math.max(rd[j], b.d) });
+    const bw = cw.reduce((a, b) => a + b, 0) + gx * (C - 1), bh = ra.reduce((a, b) => a + b, 0) + rd.reduce((a, b) => a + b, 0) + gy * (R - 1), dw = .3 * z, gap = .1 * z, th = Math.max(1.4, z * .055);
+    return {
+      w: bw + dw * 2 + gap * 2, a: bh / 2 + .27 * z, d: bh / 2 - .27 * z, draw(c, x, y) {
+        const top = y - (bh / 2 + .27 * z), bot = y + bh / 2 - .27 * z + 0; delimPath(c, n.o, x, top, bot, dw, th, true); delimPath(c, n.c, x + dw + gap * 2 + bw, top, bot, dw, th, false);
+        let cy = top, k = 0; for (let j = 0; j < R; j++) { let cx = x + dw + gap; for (let i = 0; i < C; i++, k++) { const b = cells[k]; if (b) b.draw(c, cx + (cw[i] - b.w) / 2, cy + ra[j]); cx += cw[i] + gx } cy += ra[j] + rd[j] + gy }
+      }
+    };
   }
   function laySys(n, z, st) {
     const rows = n.rows.map(r => lay(r, z, st)), g = .22 * z;

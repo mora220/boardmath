@@ -2997,7 +2997,7 @@ function drawStamp(ctx, s, k) {
     ctx.fillStyle = '#e07b16'; ctx.font = `700 ${z * .9}px "Readex Pro",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(EN ? '?' : '؟', x, y);
   }
 }
-function paintMap(ctx, map, k) { if (!map) return; [...map.keys()].sort().forEach(id => drawStroke(ctx, map.get(id), k)) }
+function paintMap(ctx, map, k) { if (!map) return; const hid = window.MXHIDE; [...map.keys()].sort().forEach(id => { if (hid && hid.size && hid.has(id)) return; drawStroke(ctx, map.get(id), k) }) }
 function bgRect(img, tr) {
   if (tr && tr.w > 0) return { x: tr.x, y: tr.y, w: tr.w, h: tr.w * img.height / img.width };
   const r = Math.min(W / img.width, H / img.height), w = img.width * r, h = img.height * r; return { x: (W - w) / 2, y: (H - h) / 2, w, h };
@@ -9607,6 +9607,6 @@ try { Promise.all(['600 40px "IBM Plex Sans Arabic"', '700 40px "IBM Plex Sans A
 </script>
 
 <link rel="stylesheet" href="math/mx.css">
-<script src="math/mx-expr.js"></script><script src="math/mx-fm.js"></script><script src="math/mx-draw.js"></script><script src="math/mx-ui.js"></script><script src="math/mx-ed.js"></script><script src="math/mx-calc.js"></script>
+<script src="math/mx-expr.js"></script><script src="math/mx-fm.js"></script><script src="math/mx-draw.js"></script><script src="math/mx-ui.js"></script><script src="math/mx-ed.js"></script><script src="math/mx-more.js"></script><script src="math/mx-more-ed.js"></script><script src="math/mx-calc.js"></script>
 </body>
 </html>

@@ -50,3 +50,12 @@
 .mxcr{min-height:30px;text-align:right;direction:ltr;font-size:22px;font-weight:700;color:#7dd3a8;padding:4px 6px}.mxcr.bad{color:#ff8a93;font-size:13px;font-weight:500}
 .mxck{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.mxck button{padding:11px 0;border-radius:10px;background:#2a3554;color:#fff;font-size:16px;font-weight:700}.mxck button.n{background:#3a4770}.mxck button.op{background:#e07b16}.mxck button.eq{background:#16a06a}.mxck button.on{background:#7b3fc4}.mxck button:active{filter:brightness(1.25)}
 .mxcn{font-size:11px;color:#7d8cb0;text-align:center;margin-top:8px}
+.mxcat{font-size:12px;font-weight:800;color:var(--muted,#6b7894);margin:12px 2px 6px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}.mxcat:after{content:"";flex:1;height:1px;background:var(--line,#dfe5ef)}.mxcat:first-of-type{margin-top:0}
+.mxdock{width:min(460px,calc(100vw - 16px))}
+.mxlive{pointer-events:none}
+.mxdock{width:min(540px,calc(100vw - 16px))}
+.mxdock .mxgrid{grid-template-columns:repeat(4,1fr);gap:7px}
+.mxdock .mxgrid button{padding:9px 2px 7px}
+.mxdock .mxgrid button i{width:40px;height:40px;font-size:21px}
+.mxdock .mxgrid button span{font-size:12.5px}
+@media (max-width:520px){.mxdock .mxgrid{grid-template-columns:repeat(3,1fr)}}

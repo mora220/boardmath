@@ -36,6 +36,7 @@
   };
   function sizeOf(o) {
     const d = o.d || {};
+    if (MX.SZ && MX.SZ[o.k]) return MX.SZ[o.k](d);
     if (o.k === 'fr') return d.kind === 'wall' ? [840, 460] : d.kind === 'bar' ? [560, 210] : d.kind === 'grid' ? [340, 400] : d.kind === 'set' ? [480, 380] : [280, 330];
     if (o.k === 'ruler') { const cm = d.cm || 15; return [Math.min(1500, cm * 60), 70] }
     if (o.k === 'prot') return d.full ? [400, 400] : [480, 270];
@@ -44,7 +45,7 @@
     if (o.k === 'sh') { const s = d.s || ''; return /^(cube|cuboid|cyl|cone|pyr|sph|tprism)$/.test(s) ? [360, 320] : /^(circ|semi|sector)$/.test(s) ? [320, 320] : [380, 320] }
     return FRAME[o.k] || [400, 300];
   }
-  MX.sizeOf = sizeOf;
+  MX.sizeOf = sizeOf; MX.FRAME = FRAME; MX.ROTATABLE = ROTATABLE; MX.UNIFORM = new Set(['prot', 'sqr', 'sh', 'ag', 'fr']);
   let nudge = 0;
   function place(o, at) {
     if (o.p && !at) return o;
@@ -65,6 +66,17 @@
     bar.innerHTML = `<span class="mxbt">حرّك أو دوّر أو كبّر العنصر</span><button data-a="edit" title="تعديل البيانات">✎ تعديل</button><button data-a="dup" title="نسخ">⧉ نسخ</button><button data-a="del" class="red" title="حذف">🗑 حذف</button><button data-a="done" class="ok">✓ تم</button>`;
     host.appendChild(bar);
     M = { c, board, ov, box, bar, id: null, drag: null };
+    /* while dragging, the object is taken out of the base layer (painted once) and drawn on a light live canvas each frame */
+    const live = document.createElement('canvas'); live.className = 'lyr mxlive'; live.hidden = true; host.appendChild(live); const lctx = live.getContext('2d');
+    G.MXHIDE = G.MXHIDE || new Set();
+    const liveOn = id => { const base = board.L[board.target].cv; live.width = base.width; live.height = base.height; live.hidden = false; G.MXHIDE.add(id); board.mark(board.target); frame() };
+    const liveOff = id => { G.MXHIDE.delete(id); live.hidden = true; lctx.clearRect(0, 0, live.width, live.height); board.mark(board.target) };
+    let rafL = 0; const schedule = () => { if (!rafL) rafL = requestAnimationFrame(frame) };
+    function frame() {
+      rafL = 0; if (!M || M.ov !== ov || !M.id) return; const v = board.map.get(M.id);
+      if (M.drag && v) { lctx.clearRect(0, 0, live.width, live.height); MX.draw(lctx, v, board.k) }
+      layout();
+    }
     const pt = e => board.pt(e);
     const inside = (v, p) => {
       if (!v || v.t !== 'mx') return false; const b = MX.box(v); if (!b) return false;
@@ -89,7 +101,7 @@
       if (h && v) { M.drag = { mode: h, orig: v, p0: p, pid: e.pointerId } }
       else if (v && inside(v, p)) M.drag = { mode: 'move', orig: v, p0: p, pid: e.pointerId };
       else { const id = hit(p); if (id) { M.select(id); v = board.map.get(id); M.drag = { mode: 'move', orig: v, p0: p, pid: e.pointerId } } else { M.select(null); return } }
-      keep(M.id); ACTIVE.add(M.id); ov.setPointerCapture(e.pointerId);
+      keep(M.id); ACTIVE.add(M.id); ov.setPointerCapture(e.pointerId); M.drag.moved = false;
     };
     const move = e => {
       const d = M.drag; if (!d || e.pointerId !== d.pid) return; const p = pt(e), o = d.orig; let n;
@@ -103,15 +115,15 @@
           const f0 = fr(o.p), cx = (f0[0] + f0[2]) / 2, cy = (f0[1] + f0[3]) / 2, a = -(o.a || 0) * Math.PI / 180, dx = p[0] - cx, dy = p[1] - cy;
           let lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a), hw = Math.max(30, Math.abs(lx)), hh = Math.max(24, Math.abs(ly));
           const ow = (f0[2] - f0[0]) / 2, oh = (f0[3] - f0[1]) / 2;
-          if (/^(prot|sqr|sh|ag|fr)$/.test(o.k)) { const k = Math.max(hw / ow, hh / oh); hw = ow * k; hh = oh * k } else if (o.k === 'ruler') { hh = oh * (hw / ow) }
+          if (MX.UNIFORM.has(o.k)) { const k = Math.max(hw / ow, hh / oh); hw = ow * k; hh = oh * k } else if (o.k === 'ruler') { hh = oh * (hw / ow) }
           n = Object.assign({}, o, { p: [cx - hw, cy - hh, cx + hw, cy + hh].map(q => Math.round(q)) });
         }
       }
-      if (n) { board.map.set(M.id, n); board.mark(board.target); sync(false); layout() }
+      if (n) { if (!d.moved) { d.moved = true; liveOn(M.id) } board.map.set(M.id, n); sync(false); schedule() }
     };
     const up = e => {
       const d = M.drag; if (!d || e.pointerId !== d.pid) return; M.drag = null; const id = M.id, now = board.map.get(id); if (!now) return;
-      sync(true); setTimeout(() => ACTIVE.delete(id), 700);
+      if (d.moved) liveOff(id); sync(true); setTimeout(() => ACTIVE.delete(id), 700); layout();
       if (JSON.stringify(now) !== JSON.stringify(d.orig)) { const before = d.orig; board.record({ undo: () => { put(board, id, before); layout() }, redo: () => { put(board, id, now); layout() } }) }
     };
     ov.addEventListener('pointerdown', down); ov.addEventListener('pointermove', move); ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
@@ -135,7 +147,7 @@
     M.layout = layout; M.select(selectId || null);
     if (!selectId) say('المس أي أداة رياضية لتحريكها أو تدويرها أو تكبيرها');
   }
-  function endManip() { if (!M) return; removeEventListener('keydown', M.keyh); M.ov.remove(); M.bar.remove(); M = null; document.querySelectorAll('.mxdock button[data-tile="move"]').forEach(b => b.classList.remove('on')) }
+  function endManip() { if (!M) return; try { if (G.MXHIDE) G.MXHIDE.clear(); M.board.mark(M.board.target) } catch (e) { } removeEventListener('keydown', M.keyh); M.ov.remove(); M.bar.remove(); document.querySelectorAll('.mxlive').forEach(n => n.remove()); M = null; document.querySelectorAll('.mxdock button[data-tile="move"]').forEach(b => b.classList.remove('on')) }
   MX.endManip = endManip;
   MX.manip = who => { const c = ctxFor(who); if (!c) return; MX.cur = c; manip(c, null) };
   MX.isManip = () => !!M;
@@ -166,9 +178,9 @@
     btn.setAttribute('data-mxbtn', '1');
     const el = document.createElement('div'); el.className = 'mxdock'; el.dir = 'rtl';
     el.innerHTML = `<div class="mxdh"><b>أدوات الرياضيات</b><span class="mxdg"><button data-dg="ar" class="${MX.digits === 'ar' ? 'on' : ''}">١٢٣</button><button data-dg="en" class="${MX.digits === 'en' ? 'on' : ''}">123</button></span><button class="mxx" data-x title="إغلاق">✕</button></div>
-      <div class="mxgrid">${TILES.map(([k, g, n, s, col]) => `<button data-tile="${k}" style="--c:${col}" title="${s}"><i>${g}</i><span>${n}</span></button>`).join('')}</div>`;
+      ${MX.CATS.map(([t, ks]) => { const L = ks.map(k => TILES.find(x => x[0] === k)).filter(Boolean); return L.length ? `<div class="mxcat">${t}</div><div class="mxgrid">${L.map(([k, g, n, s, col]) => `<button data-tile="${k}" style="--c:${col}" title="${s}"><i>${g}</i><span>${n}</span></button>`).join('')}</div>` : '' }).join('')}`;
     document.body.appendChild(el); dockEl = el;
-    const r = btn.getBoundingClientRect(), w = Math.min(420, innerWidth - 16); el.style.width = w + 'px';
+    const r = btn.getBoundingClientRect(), w = Math.min(540, innerWidth - 16); el.style.width = w + 'px';
     const left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8); el.style.left = left + 'px';
     const below = r.bottom + 8 + 380 < innerHeight; el.style.top = below ? r.bottom + 8 + 'px' : ''; el.style.bottom = below ? '' : innerHeight - r.top + 8 + 'px';
     el.addEventListener('click', e => {
@@ -178,6 +190,8 @@
     });
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   };
+  MX.TILES = TILES;
+  MX.CATS = [['عام', ['fm', 'lib', 'calc', 'move']], ['أعداد وحساب', ['vo', 'nl', 'fr', 'pv', 'hund', 'area', 'ft', 'clock']], ['جبر ودوال', ['graph', 'bal', 'uc', 'tb']], ['هندسة', ['sh', 'solid', 'ag', 'seg', 'ruler', 'prot', 'sqr']], ['إحصاء واحتمالات', ['chart', 'prob', 'venn']]];
   MX.run = function (k) {
     if (k === 'move') return MX.manip(MX.cur ? MX.cur.who : 't');
     if (k === 'calc') return MX.calculator && MX.calculator();
