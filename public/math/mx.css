@@ -59,3 +59,4 @@
 .mxdock .mxgrid button i{width:40px;height:40px;font-size:21px}
 .mxdock .mxgrid button span{font-size:12.5px}
 @media (max-width:520px){.mxdock .mxgrid{grid-template-columns:repeat(3,1fr)}}
+@media (pointer:coarse){.mxbox i{width:34px;height:34px}.mxbox .mx-rot{width:34px;height:34px}}

@@ -70,11 +70,24 @@
     const live = document.createElement('canvas'); live.className = 'lyr mxlive'; live.hidden = true; host.appendChild(live); const lctx = live.getContext('2d');
     G.MXHIDE = G.MXHIDE || new Set();
     const liveOn = id => { const base = board.L[board.target].cv; live.width = base.width; live.height = base.height; live.hidden = false; G.MXHIDE.add(id); board.mark(board.target); frame() };
-    const liveOff = id => { G.MXHIDE.delete(id); live.hidden = true; lctx.clearRect(0, 0, live.width, live.height); board.mark(board.target) };
+    const liveOff = id => { clearTimeout(crispT); dirty = null; G.MXHIDE.delete(id); live.hidden = true; lctx.clearRect(0, 0, live.width, live.height); board.mark(board.target) };
     let rafL = 0; const schedule = () => { if (!rafL) rafL = requestAnimationFrame(frame) };
+    /* only the region the object occupied last frame is cleared (cheap), not the whole board-sized canvas */
+    let dirty = null, crispT = 0, crispMs = 0;
+    const area = v => { const b = MX.box(v), k = board.k, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, r = Math.hypot(b[2] - b[0], b[3] - b[1]) / 2 + 48; return [(cx - r) * k, (cy - r) * k, 2 * r * k, 2 * r * k] };
+    function paintLive(v, stretch) {
+      const a = area(v), u = dirty ? [Math.min(a[0], dirty[0]), Math.min(a[1], dirty[1]), Math.max(a[0] + a[2], dirty[0] + dirty[2]), Math.max(a[1] + a[3], dirty[1] + dirty[3])] : [a[0], a[1], a[0] + a[2], a[1] + a[3]];
+      lctx.clearRect(u[0] - 2, u[1] - 2, u[2] - u[0] + 4, u[3] - u[1] + 4); dirty = a;
+      if (stretch && M.drag.orig && MX.drawStretch(lctx, v, board.k, M.drag.orig)) return false;
+      const t0 = performance.now(); MX.draw(lctx, v, board.k); crispMs = performance.now() - t0; return true;
+    }
     function frame() {
       rafL = 0; if (!M || M.ov !== ov || !M.id) return; const v = board.map.get(M.id);
-      if (M.drag && v) { lctx.clearRect(0, 0, live.width, live.height); MX.draw(lctx, v, board.k) }
+      if (M.drag && v) {
+        const resizing = M.drag.mode === 'se', stretch = resizing && crispMs > 7;
+        const crisp = paintLive(v, stretch);
+        if (!crisp) { clearTimeout(crispT); crispT = setTimeout(() => { if (M && M.drag && M.id) { const w = board.map.get(M.id); if (w) paintLive(w, false) } }, 110) }
+      }
       layout();
     }
     const pt = e => board.pt(e);

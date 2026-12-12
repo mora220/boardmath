@@ -545,6 +545,17 @@
     } catch (e) { if (G.console && !MX._warned) { MX._warned = 1; console.warn('mx draw', s.k, e) } }
     ctx.restore();
   }
+  /* fast preview while resizing: stretch the cached bitmap of the ORIGINAL object into the new frame (GPU scaling),
+     the crisp re-render replaces it as soon as the pointer pauses / is released. returns false if no cached bitmap exists. */
+  MX.drawStretch = function (ctx, s, k, o) {
+    try {
+      const zo = zeroed(o), zb = box(zo), cv = BM.get(JSON.stringify([zo, MX.digits, Math.round(k * 1000)])); if (!cv) return false;
+      ctx.save(); ctx.scale(k, k);
+      if (o.p && s.p) { const fo = fr(o.p), fn = fr(s.p), wn = fn[2] - fn[0], hn = fn[3] - fn[1], sx = wn / (fo[2] - fo[0] || 1), sy = hn / (fo[3] - fo[1] || 1); ctx.translate(fn[0], fn[1]); if (s.a && ROT.has(s.k)) { ctx.translate(wn / 2, hn / 2); ctx.rotate(rad(s.a)); ctx.translate(-wn / 2, -hn / 2) } ctx.scale(sx, sy) }
+      else { const f = (s.z || 1) / (o.z || 1); ctx.translate(s.x, s.y); ctx.scale(f, f) }
+      ctx.imageSmoothingQuality = 'high'; ctx.drawImage(cv, zb[0] - PAD, zb[1] - PAD, cv.width / k, cv.height / k); ctx.restore(); return true;
+    } catch (e) { return false }
+  };
   MX.draw = function (ctx, s, k) {
     const f = R[s.k]; if (!f) return;
     let z, zb; try { z = zeroed(s); zb = box(z) } catch (e) { return direct(ctx, s, k, f) }
