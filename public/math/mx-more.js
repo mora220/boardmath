@@ -225,8 +225,44 @@
     if (d.name !== 0) lab(c, k === 'seg' ? 'القطعة ' + A + B : k === 'ray' ? 'الشعاع ' + A + B : 'المستقيم ' + A + B, x0 + W / 2, y0 + H - 12, 21, 'center', col, true);
   };
 
+  /* ======================================================================  PROBABILITY TREE  */
+  const pf = t => { t = String(t == null ? '' : t).trim(); const m = /^(\d+)\s*\/\s*(\d+)$/.exec(t); if (m) return { n: +m[1], d: +m[2] || 1, v: +m[1] / (+m[2] || 1) }; const v = parseFloat(t); return isFinite(v) ? { v } : { v: NaN } };
+  const pmul = (a, b) => { if (a.d && b.d) { const n = a.n * b.n, d = a.d * b.d, g = gcd(n, d) || 1; return d / g === 1 ? String(n / g) : (n / g) + '/' + (d / g) } const v = a.v * b.v; return isFinite(v) ? String(Math.round(v * 10000) / 10000) : '' };
+  SZ.tree = d => [760, Math.max(380, (d.a || []).length * (d.b || []).length * 62 + 70)];
+  R.tree = function (c, s) {
+    const d = s.d || {}, { x0, y0, W, H } = frame(s), col = s.c || INK, A = d.a && d.a.length ? d.a : [['H', '1/2'], ['T', '1/2']], B = d.b && d.b.length ? d.b : A, n1 = A.length, n2 = B.length, rows = n1 * n2, rh = (H - 50) / rows;
+    const xr = x0 + 56, x1 = x0 + W * .36, x2 = x0 + W * .66, xo = x0 + W - 24, yr = y0 + H / 2;
+    const dot = (x, y, t, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, 22, 0, TAU); c.fill(); c.strokeStyle = col; c.lineWidth = lw(s) * .7; c.stroke(); lab(c, t, x, y, Math.max(11, Math.min(22, 56 / String(t).length)), 'center', '#fff', true) };
+    const br = (xa, ya, xb, yb, p) => { c.strokeStyle = col; c.lineWidth = lw(s) * .8; c.beginPath(); c.moveTo(xa + 22, ya + (yb - ya) * 22 / Math.hypot(xb - xa, yb - ya)); c.lineTo(xb - 22, yb - (yb - ya) * 22 / Math.hypot(xb - xa, yb - ya)); c.stroke(); fm(c, String(p), (xa + xb) / 2, (ya + yb) / 2 - 20 + (yb > ya ? -4 : 4), 24, PAL[0]) };
+    const ys1 = A.map((_, i) => y0 + 25 + (i * n2 + (n2 - 1) / 2 + .5) * rh);
+    A.forEach((a, i) => { br(xr, yr, x1, ys1[i], a[1]); B.forEach((b, j) => { const y = y0 + 25 + (i * n2 + j + .5) * rh; br(x1, ys1[i], x2, y, b[1]); dot(x2, y, b[0], PAL[(i * n2 + j) % 6]); if (d.out !== 0) { const pr = pmul(pf(a[1]), pf(b[1])); lab(c, a[0] + ' ' + b[0], xo - 130, y, 24, 'right', INK, true); if (pr) { lab(c, '=', xo - 100, y, 22, 'center', '#77839c'); fm(c, pr, xo - 50, y, 26, PAL[3]) } } }); dot(x1, ys1[i], a[0], PAL[(i + 1) % 6]) });
+    dot(xr, yr, d.root || 'ابدأ', PAL[1]);
+    if (d.out !== 0) lab(c, 'الاحتمال', xo - 50, y0 + 12, 19, 'center', '#77839c', true);
+  };
+
+  /* ======================================================================  TRANSFORMATIONS  */
+  const TF = (t, a, b, p) => { const [x, y] = p, r = v => Math.round(v * 1e6) / 1e6; switch (t) { case 'trans': return [x + a, y + b]; case 'refx': return [x, -y]; case 'refy': return [-x, y]; case 'refd': return [y, x]; case 'refa': return [-y, -x]; case 'rot': { const q = rad(a); return [r(x * Math.cos(q) - y * Math.sin(q)), r(x * Math.sin(q) + y * Math.cos(q))] } case 'dil': return [x * a, y * a] } return p };
+  const TFN = { trans: 'انسحاب', refx: 'انعكاس حول محور السينات', refy: 'انعكاس حول محور الصادات', refd: 'انعكاس حول المستقيم y = x', refa: 'انعكاس حول المستقيم y = -x', rot: 'دوران حول نقطة الأصل', dil: 'تكبير / تصغير' };
+  SZ.tf = () => [680, 680];
+  R.tf = function (c, s) {
+    const d = s.d || {}, { x0, y0, W, H } = frame(s), col = s.c || INK, t = d.type || 'trans', a = d.a == null ? 3 : +d.a, b = d.b == null ? 2 : +d.b, P = (d.pts && d.pts.length ? d.pts : [[1, 1], [3, 1], [2, 3]]), Q = P.map(p => TF(t, a, b, p));
+    let m = 5; P.concat(Q).forEach(p => { m = Math.max(m, Math.ceil(Math.abs(p[0])) + 1, Math.ceil(Math.abs(p[1])) + 1) }); m = Math.min(m, 30);
+    const cx = x0 + W / 2, cy = y0 + H / 2, u = (Math.min(W, H) - 40) / (2 * m), X = v => cx + v * u, Y = v => cy - v * u;
+    c.fillStyle = '#fff'; c.fillRect(x0, y0, W, H); c.strokeStyle = alpha(col, .14); c.lineWidth = 1; c.beginPath(); for (let i = -m; i <= m; i++) { c.moveTo(X(i), Y(-m)); c.lineTo(X(i), Y(m)); c.moveTo(X(-m), Y(i)); c.lineTo(X(m), Y(i)) } c.stroke();
+    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw(s); c.beginPath(); c.moveTo(X(-m) - 8, cy); c.lineTo(X(m) + 8, cy); c.moveTo(cx, Y(-m) + 8); c.lineTo(cx, Y(m) - 8); c.stroke(); U.arrowHead(c, X(m) + 10, cy, 0, 16, 7); U.arrowHead(c, cx, Y(m) - 10, -Math.PI / 2, 16, 7);
+    const st = m > 12 ? 5 : m > 8 ? 2 : 1; for (let i = -m + 1; i < m; i++) if (i && i % st === 0) { lab(c, String(i), X(i), cy + 16, Math.min(17, u * .6), 'center', '#55627d'); lab(c, String(i), cx - 14, Y(i), Math.min(17, u * .6), 'right', '#55627d') }
+    const poly = (pts, f, l, tag) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); if (pts.length > 2) c.closePath(); c.fillStyle = alpha(f, .25); if (pts.length > 2) c.fill(); c.strokeStyle = f; c.lineWidth = lw(s) + 1; c.stroke(); pts.forEach((p, i) => { c.fillStyle = f; c.beginPath(); c.arc(X(p[0]), Y(p[1]), 6, 0, TAU); c.fill(); const g = pts.reduce((o, q) => [o[0] + q[0] / pts.length, o[1] + q[1] / pts.length], [0, 0]), dx = p[0] - g[0], dy = p[1] - g[1], L = Math.hypot(dx, dy) || 1; lab(c, String.fromCharCode(65 + i) + tag, X(p[0]) + dx / L * 24, Y(p[1]) - dy / L * 24, 22, 'center', f, true) }) };
+    c.save(); c.setLineDash([9, 7]); c.lineWidth = 3; c.strokeStyle = PAL[3];
+    if (t === 'refx') { c.beginPath(); c.moveTo(X(-m), cy); c.lineTo(X(m), cy); c.stroke() } else if (t === 'refy') { c.beginPath(); c.moveTo(cx, Y(-m)); c.lineTo(cx, Y(m)); c.stroke() } else if (t === 'refd') { c.beginPath(); c.moveTo(X(-m), Y(-m)); c.lineTo(X(m), Y(m)); c.stroke() } else if (t === 'refa') { c.beginPath(); c.moveTo(X(-m), Y(m)); c.lineTo(X(m), Y(-m)); c.stroke() }
+    c.restore();
+    poly(P, PAL[1], '', ''); poly(Q, PAL[0], '', "'");
+    if (d.arrows !== 0 && (t === 'trans' || t === 'dil')) { c.save(); c.setLineDash([6, 6]); c.lineWidth = 2.5; c.strokeStyle = alpha(PAL[3], .9); P.forEach((p, i) => { c.beginPath(); c.moveTo(X(p[0]), Y(p[1])); c.lineTo(X(Q[i][0]), Y(Q[i][1])); c.stroke() }); c.restore() }
+    const desc = TFN[t] + (t === 'trans' ? '  (' + a + ' ، ' + b + ')' : t === 'rot' ? '  ' + a + '°' : t === 'dil' ? '  ×' + a : ''); c.fillStyle = alpha('#fff', .92); c.fillRect(x0 + 8, y0 + 8, Math.min(W - 16, 28 + desc.length * 13), 40); lab(c, desc, x0 + 20, y0 + 28, 21, 'left', col, true);
+    if (d.coords !== 0) Q.forEach((p, i) => lab(c, String.fromCharCode(65 + i) + "'(" + fmtN(p[0]) + ', ' + fmtN(p[1]) + ')', x0 + 20, y0 + H - 22 - (Q.length - 1 - i) * 26, 19, 'left', PAL[0], true));
+  };
+
   /* register in the geometry-aware sets */
-  ['chart', 'clock', 'venn', 'prob', 'pv', 'hund', 'area', 'ft', 'bal', 'uc', 'seg'].forEach(k => { R[k] && MX.ROT.add(k); MX.ROTATABLE.add(k); });
-  ['clock', 'uc', 'ft', 'venn', 'bal', 'prob', 'hund'].forEach(k => MX.UNIFORM.add(k));
+  ['chart', 'clock', 'venn', 'prob', 'pv', 'hund', 'area', 'ft', 'bal', 'uc', 'seg', 'tree', 'tf'].forEach(k => { R[k] && MX.ROT.add(k); MX.ROTATABLE.add(k); });
+  ['clock', 'uc', 'ft', 'venn', 'bal', 'prob', 'hund', 'tf'].forEach(k => MX.UNIFORM.add(k));
   MX.LIB = null;
 })(window);

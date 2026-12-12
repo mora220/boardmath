@@ -140,6 +140,31 @@
     });
   };
 
+  /* ---- probability tree ---- */
+  const brOf = t => String(t || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => { const m = /^(.*?)\s*[:：=]\s*(\S+)$/.exec(l); return m ? [m[1].trim(), m[2]] : null }).filter(Boolean);
+  ED.tree = function (old, cb) {
+    const d0 = old ? old.d : {}, j = a => (a || []).map(r => r[0] + ': ' + r[1]).join('\n');
+    dlg({
+      title: 'شجرة الاحتمالات', edit: !!old,
+      form: `${H.row('المرحلة الأولى — سطر لكل فرع: الاسم: الاحتمال (مثل 1/2 أو 0.3)', ta('tA', j(d0.a) || 'H: 1/2\nT: 1/2', 3))}${H.row('المرحلة الثانية', ta('tB', j(d0.b) || 'H: 1/2\nT: 1/2', 3))}
+        ${H.row('نص الجذر', H.txt('tR', d0.root || 'ابدأ'))}<div class="mxopts">${H.chk('tO', 'إظهار النواتج واحتمال كل ناتج', d0.out !== 0)}</div>${H.row('اللون', H.colors('tC', old ? old.c : COLS[0]))}`,
+      get(root) { const a = brOf(V(root, 'tA')), b = brOf(V(root, 'tB')); if (!a.length || !b.length) throw new Error('اكتب فرعًا واحدًا على الأقل في كل مرحلة بالشكل: الاسم: الاحتمال'); if (a.length * b.length > 24) throw new Error('عدد النواتج كبير (الأقصى ٢٤)'); return mk('tree', old, { a, b, root: V(root, 'tR'), out: C(root, 'tO') ? 1 : 0 }, { c: col(root, 'tC') }) }, done: cb
+    });
+  };
+
+  /* ---- transformations ---- */
+  ED.tf = function (old, cb) {
+    const d0 = old ? old.d : {};
+    dlg({
+      title: 'تحويلات هندسية', edit: !!old,
+      form: `${H.row('رؤوس الشكل — نقطة في كل سطر: x, y', ta('fP', (d0.pts || [[1, 1], [3, 1], [2, 3]]).map(p => p.join(', ')).join('\n'), 4))}
+        ${H.row('نوع التحويل', H.sel('fT', [['trans', 'انسحاب'], ['refx', 'انعكاس حول محور السينات'], ['refy', 'انعكاس حول محور الصادات'], ['refd', 'انعكاس حول y = x'], ['refa', 'انعكاس حول y = -x'], ['rot', 'دوران حول الأصل'], ['dil', 'تكبير / تصغير']], d0.type || 'trans'))}
+        <div class="mxgrid4">${H.row('الانسحاب أفقيًا / الزاوية / معامل التكبير', H.num('fA', d0.a != null ? d0.a : 3, -50, 360, 'any'))}${H.row('الانسحاب رأسيًا', H.num('fB', d0.b != null ? d0.b : 2, -50, 50, 'any'))}</div>
+        <div class="mxopts">${H.chk('fK', 'إحداثيات الصورة', d0.coords !== 0)}${H.chk('fW', 'أسهم الحركة', d0.arrows !== 0)}</div>${H.row('اللون', H.colors('fC', old ? old.c : COLS[0]))}`,
+      get(root) { const pts = V(root, 'fP').split(/\n+/).map(l => l.split(/[,،\s]+/).filter(Boolean).map(Number)).filter(p => p.length >= 2 && p.every(isFinite)).map(p => [p[0], p[1]]); if (pts.length < 1 || pts.length > 8) throw new Error('اكتب من نقطة إلى ٨ نقاط، كل نقطة في سطر'); return mk('tf', old, { pts, type: V(root, 'fT'), a: +V(root, 'fA'), b: +V(root, 'fB'), coords: C(root, 'fK') ? 1 : 0, arrows: C(root, 'fW') ? 1 : 0 }, { c: col(root, 'fC') }) }, done: cb
+    });
+  };
+
   /* ---- formula library ---- */
   const Lb = [
     ['هندسة — مساحات ومحيطات', [['مساحة المستطيل', 'A = l × w'], ['محيط المستطيل', 'P = 2(l + w)'], ['مساحة المربع', 'A = s^2'], ['محيط المربع', 'P = 4s'], ['مساحة المثلث', 'A = 1/2 × b × h'], ['مساحة متوازي الأضلاع', 'A = b × h'], ['مساحة المعين', 'A = (d_1 × d_2)/2'], ['مساحة شبه المنحرف', 'A = ((a + b)/2) × h'], ['مساحة الدائرة', 'A = pi r^2'], ['محيط الدائرة', 'C = 2 pi r'], ['نظرية فيثاغورث', 'a^2 + b^2 = c^2'], ['مجموع زوايا المثلث', '"A" + "B" + "C" = 180°']]],
@@ -165,7 +190,7 @@
   };
 
   /* ---- register + tiles ---- */
-  const REG = [['chart', 'رسم بياني', 'chart'], ['clock', 'ساعة', 'clock'], ['venn', 'مخطط فن', 'venn'], ['prob', 'احتمالات', 'prob'], ['pv', 'جدول المنازل', 'pv'], ['hund', 'لوحة المئة', 'hund'], ['area', 'نموذج المساحة', 'area'], ['ft', 'شجرة العوامل', 'ft'], ['bal', 'ميزان', 'bal'], ['uc', 'دائرة الوحدة', 'uc'], ['seg', 'مستقيم', 'seg']];
+  const REG = [['chart', 'رسم بياني', 'chart'], ['clock', 'ساعة', 'clock'], ['venn', 'مخطط فن', 'venn'], ['prob', 'احتمالات', 'prob'], ['pv', 'جدول المنازل', 'pv'], ['hund', 'لوحة المئة', 'hund'], ['area', 'نموذج المساحة', 'area'], ['ft', 'شجرة العوامل', 'ft'], ['bal', 'ميزان', 'bal'], ['uc', 'دائرة الوحدة', 'uc'], ['seg', 'مستقيم', 'seg'], ['tree', 'شجرة احتمالات', 'tree'], ['tf', 'تحويلات هندسية', 'tf']];
   REG.forEach(([k, l, ed]) => MX.reg(k, l, ED[ed]));
   const add = (k, g, n, s, c) => { if (!MX.TILES.some(t => t[0] === k)) MX.TILES.push([k, g, n, s, c]) };
   add('lib', '∑', 'قوانين جاهزة', 'مساحات وحجوم وجبر ومثلثات', '#8a4fff');
@@ -180,5 +205,8 @@
   add('bal', '⚖', 'ميزان', 'تساوي ومعادلات', '#b58900');
   add('uc', '◎', 'دائرة الوحدة', 'sin و cos و tan', '#2d5ea8');
   add('seg', '⟷', 'مستقيم وشعاع', 'قطعة وشعاع وتوازي وتعامد', '#2b6f8a');
+  add('tree', '⑃', 'شجرة احتمالات', 'فروع ونواتج وضرب الاحتمالات', '#c2410c');
+  add('tf', '⇄', 'تحويلات هندسية', 'انسحاب وانعكاس ودوران وتكبير', '#0f766e');
+  MX.CATS.forEach(g => { if (g[0] === 'هندسة') g[1].push('tf'); if (g[0] === 'إحصاء واحتمالات') g[1].push('tree') });
   const run = MX.run; MX.run = function (k) { if (k === 'lib') return ED.lib(null, o => { o.x = 0; o.y = 0; MX.insert(o) }); return run(k) };
 })(window);
