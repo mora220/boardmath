@@ -187,6 +187,10 @@ async function handwriting(req) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // BoardMath is now part of BoardPlus (Dec 22 2026): every page visit opens the same address on BoardPlus
+    // (the join code and any link keep working); files and the live API stay here so open classes are not cut off.
+    if (!url.pathname.startsWith('/api/') && req.method === 'GET' && (req.headers.get('sec-fetch-mode') === 'navigate' || (req.headers.get('accept') || '').includes('text/html')))
+      return Response.redirect('https://boardplus.mawhibax.com' + url.pathname + url.search, 302);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
       if (url.pathname.startsWith('/api/voice/')) return await voice(req, url, env);
